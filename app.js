@@ -17,61 +17,124 @@ const format = (s) =>
     .replace(/\*\*(.+?)\*\*|__(.+?)__/g, "<strong>$1$2</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
-const types = {
-  error: ["Error", "circle-x"],
-  natural: ["Más natural", "message-circle-more"],
-  regional: ["Uso regional", "globe"],
-  unclear: ["Duda", "circle-help"],
-  other: ["Otra", "info"],
+const typeIcons = {
+  error: "circle-x",
+  natural: "message-circle-more",
+  regional: "globe",
+  english: "message-circle",
+  unclear: "circle-help",
+  other: "info",
 };
-const tabs = [
-  ["Transcripción", "messages-square"],
-  ["Correcciones", "list-checks"],
-  ["Valoración", "chart-no-axes-column"],
-  ["Práctica", "graduation-cap"],
+const tabIcons = [
+  "messages-square",
+  "list-checks",
+  "chart-no-axes-column",
+  "graduation-cap",
 ];
 const modal = $("#modal"),
   sheet = $("#sheet"),
   mobile = matchMedia("(max-width: 880px)");
-const demo = examples.map((text) =>
-  Report.parse(text, text.match(/\d{4}-\d\d-\d\d/)[0] + ".md"),
-);
-let sessions = demo,
-  report = sessions[0],
-  tab = 0,
-  selected = report.items[0]?.id;
-let source = "Ejemplos",
-  reloadSource,
-  activeFilter = "",
+function library(texts) {
+  const demo = texts.map((text) =>
+    Report.parse(text, text.match(/\d{4}-\d\d-\d\d/)[0] + ".md"),
+  );
+  return { demo, sessions: demo, report: demo[0] };
+}
+const libraries = { es: library(examples), de: library(germanExamples) };
+let preferredLanguage,
+  language = "es",
+  translations = true,
   textSize = 17,
   highlighted = true;
 let stored = new Set();
 try {
+  preferredLanguage = localStorage.getItem("habla-language");
+  if (preferredLanguage === "de") language = "de";
+  translations = localStorage.getItem("habla-translations") !== "off";
   stored = new Set(JSON.parse(localStorage.getItem("habla-saved") || "[]"));
   textSize = +localStorage.getItem("habla-size") || 17;
 } catch {}
+let ui = copy[language];
+let { demo, sessions, report, source, reloadSource } = libraries[language];
+let tab = 0,
+  selected = report.items[0]?.id,
+  activeFilter = "";
+function changeLanguage(next, resetTab = false) {
+  preferredLanguage = language = next;
+  ui = copy[language];
+  ({ demo, sessions, report, source, reloadSource } = libraries[language]);
+  if (resetTab) tab = 0;
+  selected = report.items[0]?.id;
+  activeFilter = "";
+  try {
+    localStorage.setItem("habla-language", language);
+  } catch {}
+  modal.close();
+  sheet.close();
+  notice("");
+  updateChrome();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function updateChrome() {
+  const german = language === "de";
+  document.documentElement.lang = german ? "en" : "es";
+  document.documentElement.dataset.study = language;
+  $(".languages").setAttribute("aria-label", ui.language);
+  $$(".languages button").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.lang === language),
+  );
+  $("nav").setAttribute("aria-label", ui.report);
+  $("#outline-title").textContent = ui.outline;
+  $("#outline").setAttribute("aria-label", ui.outline);
+  for (const name of ["sessions", "saved", "folder"]) {
+    const b = $(`header [data-action="${name}"]`);
+    b.setAttribute("aria-label", ui[name]);
+    b.querySelector("span").textContent = ui[name];
+  }
+  $(".skyline").src = german ? "assets/berlin.svg" : "assets/madrid.svg";
+  $(".brand img").src = $('link[rel="icon"]').href = german
+    ? "assets/logo-de.svg"
+    : "assets/logo.svg";
+}
 // Save references only, never the text of the conversation or correction.
 const key = (r, i) =>
-  JSON.stringify([demo.includes(r), r.filename.split("/").pop(), r.date, i.id]);
-const portraits = { Yo: "assets/yo.svg", Tutor: "assets/tutor.svg" };
+  JSON.stringify([
+    demo.includes(r),
+    r.filename.split("/").pop(),
+    r.date,
+    i.id,
+    ...(r.language === "de" ? ["de"] : []),
+  ]);
+const avatar = (turn) =>
+  turn.mine
+    ? "assets/yo.svg"
+    : language === "de"
+      ? "assets/tutor-de.svg"
+      : "assets/tutor.svg";
+const meaning = (i) =>
+  i.meaning
+    ? `<small class="meaning" lang="en">${format(i.meaning)}</small>`
+    : "";
 const currentItem = () => report.items.find((i) => i.id === selected);
-const label = (i) => (i.type === "other" ? esc(i.label) : types[i.type][0]);
+const label = (i) => (i.type === "other" ? esc(i.label) : ui.types[i.type]);
 const tool = (action, glyph, title, extra = "") =>
   `<button data-action="${action}" class="square" aria-label="${title}" title="${title}" ${extra}>${icon(glyph)}</button>`;
-const closeButton = tool("close", "x", "Cerrar");
+const closeButton = () => tool("close", "x", ui.close);
 const cardTag = (i) =>
-  `<span class="tag ${i.type}">${icon(types[i.type][1], 16)}${label(i)}</span>`;
+  `<span class="tag ${i.type}">${icon(typeIcons[i.type], 16)}${label(i)}</span>`;
 const saveButton = (i) =>
   tool(
     "save",
     "bookmark",
-    stored.has(key(report, i)) ? "Quitar de guardados" : "Guardar corrección",
+    stored.has(key(report, i)) ? ui.unsave : ui.save,
     `aria-pressed="${stored.has(key(report, i))}" data-id="${i.id}"`,
   );
 function notice(message) {
   $("#notice").hidden = !message;
   $("#notice").innerHTML = message
-    ? esc(message) + tool("dismiss", "x", "Descartar")
+    ? esc(message) + tool("dismiss", "x", ui.dismiss)
     : "";
 }
 function render() {
@@ -79,23 +142,23 @@ function render() {
   document.title = name + " · Habla";
   $("#summary").innerHTML = `<h1>${esc(name)}</h1>
     <div class="meta">
-      ${date ? `<span>${icon("calendar-days", 17)}${esc(Report.displayDate(date))}</span>` : ""}
-      ${level ? `<span>${icon("chart-no-axes-column", 18)}Nivel ${esc(level)}</span>` : ""}
-      ${sessions === demo ? "<small>Ejemplo</small>" : ""}
+      ${date ? `<span>${icon("calendar-days", 17)}${esc(Report.displayDate(date, language))}</span>` : ""}
+      ${level ? `<span>${icon("chart-no-axes-column", 18)}${ui.level} ${esc(level)}</span>` : ""}
+      ${sessions === demo ? `<small>${ui.example}</small>` : ""}
     </div>`;
-  $("nav").innerHTML = tabs
+  $("nav").innerHTML = ui.tabs
     .map(
-      ([title, glyph], k) =>
-        `<button data-action="tab" data-k="${k}" aria-current="${tab === k}">${icon(glyph)}${title}${k === 1 ? `<b>${items.length}</b>` : ""}</button>`,
+      (title, k) =>
+        `<button data-action="tab" data-k="${k}" aria-current="${tab === k}">${icon(tabIcons[k])}${ui.shortTabs?.[k] ? `<span class="full-tab">${title}</span><span class="short-tab">${ui.shortTabs[k]}</span>` : title}${k === 1 ? `<b>${items.length}</b>` : ""}</button>`,
     )
     .join("");
   $("#tools").innerHTML =
     tab === 0
-      ? `<button aria-label="Opciones de lectura" title="Opciones de lectura" data-action="reading">Aa${icon("chevron-down", 16)}</button>`
+      ? `${language === "de" && report.turns.some((t) => t.translation) ? `<button data-action="translations" title="Toggle English translations" aria-label="English translations" aria-pressed="${translations}">${icon("globe", 16)}<span>Translations</span></button>` : ""}<button aria-label="${ui.reading}" title="${ui.reading}" data-action="reading">Aa${icon("chevron-down", 16)}</button>`
       : "";
   if (tab === 0) {
     $("#content").innerHTML = `<div class="layout">
-      <section class="panel transcript" aria-label="Transcripción">
+      <section class="panel transcript" aria-label="${ui.tabs[0]}">
         ${legend()}<div class="turns">${report.turns.map(turnView).join("")}</div>
       </section><aside aria-live="polite"></aside></div>`;
     updateReading();
@@ -111,29 +174,26 @@ function render() {
 }
 function sectionIcon(name) {
   const title = Report.fold(name);
-  if (/nivel|mcer|progreso/.test(title)) return "chart-no-axes-column";
-  if (/bien|acierto|fortalez|positivo/.test(title)) return "circle-check";
+  if (/nivel|mcer|progreso|level|progress/.test(title))
+    return "chart-no-axes-column";
+  if (/bien|acierto|fortalez|positivo|did well/.test(title))
+    return "circle-check";
   if (/error|mejorar|repasar/.test(title)) return "target";
-  if (/natural|espanol/.test(title)) return "message-circle";
-  if (/gramatica/.test(title)) return "book-open";
-  if (/vocabulario/.test(title)) return "library";
-  if (/proxima/.test(title)) return "mic";
+  if (/natural|espanol|comprehension/.test(title)) return "message-circle";
+  if (/gramatica|grammar/.test(title)) return "book-open";
+  if (/vocabulario|vocabulary/.test(title)) return "library";
+  if (/proxima|next session/.test(title)) return "mic";
   return "pen-line";
 }
 
 function notesView() {
   const practice = tab === 3;
   const groups = practice ? report.practice : report.assessment;
-  if (!groups.length)
-    return empty(
-      practice
-        ? "No hay ejercicios en este informe."
-        : "No hay valoración en este informe.",
-    );
+  if (!groups.length) return empty(practice ? ui.noPractice : ui.noFeedback);
   return `<div class="notes">${groups
     .map(
       (group) => `
-    <section class="panel${!practice && group.name === "Nivel" && group.lines.length === 1 && group.lines[0].length < 16 ? " level-summary" : ""}">
+    <section class="panel${!practice && group.name === ui.level && group.lines.length === 1 && group.lines[0].length < 16 ? " level-summary" : ""}">
       <h2>${icon(sectionIcon(group.name), 23)}${esc(group.name)}</h2>
       ${practice ? practiceView(group) : notes(group.lines)}
     </section>`,
@@ -168,7 +228,7 @@ function buildOutline() {
         text = Report.plain(turn.parts.map((part) => part.text).join(""))
           .trim()
           .slice(0, 90);
-        tooltip = (turn.mine ? "Yo" : "Tutor") + " · " + text;
+        tooltip = (turn.mine ? ui.me : "Tutor") + " · " + text;
         prefix = `<span class="turn-number">${String(k + 1).padStart(2, "0")}</span>`;
       } else if (tab === 1) {
         const item = corrections[k];
@@ -280,7 +340,7 @@ function noteText(line) {
 }
 function notes(lines, kind = "") {
   const text = lines.filter((line) => line.trim());
-  if (!text.length) return empty("Esta sección está vacía.");
+  if (!text.length) return empty(ui.empty);
   return (
     `<div class="${kind}">` +
     text
@@ -296,8 +356,21 @@ function notes(lines, kind = "") {
 }
 function practiceView(part) {
   const name = Report.fold(part.name);
-  const lines = part.lines.filter((line) => line.trim());
-  if (name.includes("vocabulario") && lines.length) {
+  let lines = part.lines.filter((line) => line.trim());
+  // A tutor may put the example or its translation below each list item.
+  if (
+    language === "de" &&
+    /vocabulary|next session/.test(name) &&
+    marker.test(lines[0]?.trim() || "")
+  ) {
+    const entries = [];
+    for (const line of lines) {
+      if (marker.test(line.trim())) entries.push(line);
+      else entries[entries.length - 1] += " " + line.trim();
+    }
+    lines = entries;
+  }
+  if (/vocabulario|vocabulary/.test(name) && lines.length) {
     const cards = [];
     const table = lines[1]?.match(/^\s*\|?\s*:?-{2,}:?\s*\|/);
     for (const line of table ? lines.slice(2) : lines) {
@@ -320,10 +393,10 @@ function practiceView(part) {
       );
     }
     if (cards.length)
-      return `<button class="reveal" data-action="reveal">Mostrar todos los ejemplos</button><div class="cards">${cards.join("")}</div>`;
+      return `<button class="reveal" data-action="reveal">${ui.showExamples}</button><div class="cards">${cards.join("")}</div>`;
   }
   if (
-    name.includes("proxima") &&
+    /proxima|next session/.test(name) &&
     lines.length &&
     lines.every((line) => marker.test(line.trim()))
   ) {
@@ -338,21 +411,21 @@ function practiceView(part) {
 }
 const empty = (s) => `<div class="empty">${s}</div>`;
 function legend() {
-  const buttons = Object.keys(types)
+  const buttons = Object.keys(ui.types)
     .map((type) => {
       const count = report.items.filter((i) => i.type === type).length;
       return count
         ? `<button class="${type}" data-action="filter" data-type="${type}" aria-pressed="${activeFilter === type}">
-      <i></i>${types[type][0]} <b>${count}</b></button>`
+      <i></i>${ui.types[type]} <b>${count}</b></button>`
         : "";
     })
     .join("");
   return buttons
-    ? `<div class="legend" role="group" aria-label="Filtrar correcciones">${buttons}</div>`
+    ? `<div class="legend" role="group" aria-label="${ui.filter}">${buttons}</div>`
     : "";
 }
 function turnView(turn) {
-  const who = turn.mine ? "Yo" : "Tutor";
+  const who = turn.mine ? ui.me : "Tutor";
   const parts = turn.parts
     .map((part) =>
       part.id
@@ -360,8 +433,8 @@ function turnView(turn) {
         : format(part.text),
     )
     .join("");
-  return `<article class="turn ${turn.mine ? "mine" : ""}"><img src="${portraits[who]}" alt="">
-    <p><strong class="speaker">${who}:</strong>&nbsp;${parts}</p></article>`;
+  return `<article class="turn ${turn.mine ? "mine" : ""}"><img src="${avatar(turn)}" alt="">
+    <p lang="${language}"><strong class="speaker">${who}:</strong>&nbsp;${parts}${turn.translation ? `<em lang="en" class="translation" ${translations ? "" : "hidden"}>${format(turn.translation)}</em>` : ""}</p></article>`;
 }
 function filtered() {
   return report.items.filter((i) => !activeFilter || activeFilter === i.type);
@@ -372,12 +445,12 @@ function renderList() {
       .map(
         (i) => `<article>
     <div class="between"><div class="inline"><b>#${i.id}</b>${cardTag(i)}</div>${saveButton(i)}</div>
-    <h3>${format(i.original)} ${icon("arrow-right")} <span>${format(i.better)}</span></h3>
+    <h3>${format(i.original)} ${icon("arrow-right")} <span lang="${language}">${format(i.better)}</span>${meaning(i)}</h3>
     <p>${format(i.why)}</p>
-    <button data-action="jump" data-id="${i.id}">Ver en la transcripción ${icon("arrow-right", 16)}</button>
+    <button data-action="jump" data-id="${i.id}">${ui.jump} ${icon("arrow-right", 16)}</button>
   </article>`,
       )
-      .join("") || empty("No hay correcciones en esta sesión.");
+      .join("") || empty(ui.noCorrections);
 }
 function updateReading() {
   document.documentElement.style.setProperty("--reading", textSize + "px");
@@ -389,7 +462,7 @@ function updateReading() {
     );
     btn.setAttribute(
       "aria-label",
-      Report.plain(i.original) + " · " + types[i.type][0] + " " + i.id,
+      Report.plain(i.original) + " · " + ui.types[i.type] + " " + i.id,
     );
   });
 }
@@ -397,18 +470,18 @@ function detail(inSheet) {
   const i = currentItem(),
     list = filtered(),
     k = list.indexOf(i);
-  if (!i) return empty("No hay correcciones en esta sesión.");
-  return `<div class="step between"><div>Corrección <b>${k + 1} de ${list.length}</b></div>
+  if (!i) return empty(ui.noCorrections);
+  return `<div class="step between"><div>${ui.correction} <b>${k + 1} ${ui.of} ${list.length}</b></div>
     <div class="inline">
-      ${tool("prev", "chevron-left", "Corrección anterior", k === 0 ? "disabled" : "")}
-      ${tool("next", "chevron-right", "Corrección siguiente", k === list.length - 1 ? "disabled" : "")}
-      ${inSheet ? closeButton : ""}
+      ${tool("prev", "chevron-left", ui.previous, k === 0 ? "disabled" : "")}
+      ${tool("next", "chevron-right", ui.next, k === list.length - 1 ? "disabled" : "")}
+      ${inSheet ? closeButton() : ""}
     </div></div>
     <div class="explain">
       <div class="between">${cardTag(i)}${saveButton(i)}</div>
-      <div class="pair ${i.type}"><h4>Lo que dijiste</h4><p>${format(i.original)}</p></div>
-      <div class="pair better"><h4>${icon("circle-check", 17)}Mejor en España</h4><p>${format(i.better)}</p></div>
-      <div class="why"><h4>${icon("lightbulb", 19)}Por qué</h4><p>${format(i.why)}</p></div>
+      <div class="pair ${i.type}"><h4>${ui.said}</h4><p>${format(i.original)}</p></div>
+      <div class="pair better"><h4>${icon("circle-check", 17)}${ui.better}</h4><p lang="${language}">${format(i.better)}</p>${meaning(i)}</div>
+      <div class="why"><h4>${icon("lightbulb", 19)}${ui.why}</h4><p>${format(i.why)}</p></div>
     </div>`;
 }
 function updateDetail() {
@@ -470,7 +543,7 @@ function choose(id, scroll = true, open = true) {
 function switchSession(r, item) {
   modal.close();
   sheet.close();
-  report = r;
+  report = libraries[language].report = r;
   activeFilter = "";
   tab = 0;
   selected = item?.id || r.items[0]?.id;
@@ -479,26 +552,26 @@ function switchSession(r, item) {
   if (item) choose(item.id);
 }
 function popup(title, body) {
-  modal.innerHTML = `<div class="between modal-head"><h2>${title}</h2>${closeButton}</div>${body}`;
+  modal.innerHTML = `<div class="between modal-head"><h2>${title}</h2>${closeButton()}</div>${body}`;
   if (!modal.open) modal.showModal();
 }
 function sessionPicker() {
   popup(
-    "Sesiones",
-    `<div class="between source"><span>${icon("folder-open")}${esc(source)}</span>
-    ${reloadSource ? tool("refresh", "refresh-cw", "Actualizar carpeta") : ""}</div>
-    <label class="search">${icon("search")}<input type="search" placeholder="Buscar por tema, fecha o archivo" aria-label="Buscar sesiones"></label>
+    ui.sessions,
+    `<div class="between source"><span>${icon("folder-open")}${esc(sessions === demo ? ui.examples : source)}</span>
+    ${reloadSource ? tool("refresh", "refresh-cw", ui.refresh) : ""}</div>
+    <label class="search">${icon("search")}<input type="search" placeholder="${ui.search}" aria-label="${ui.search}"></label>
     <div class="choices">${sessions
       .map(
         (
           r,
           k,
         ) => `<button data-action="session" data-k="${k}" aria-current="${r === report}">
-      <span>${esc(r.name)}<small>${esc(Report.displayDate(r.date))} · ${esc(r.filename)}</small></span>
+      <span>${esc(r.name)}<small>${esc(Report.displayDate(r.date, language))} · ${esc(r.filename)}</small></span>
       ${r === report ? icon("check") : ""}</button>`,
       )
       .join("")}</div>
-    <div class="footer"><button data-action="folder">${icon("folder-open")}Abrir carpeta</button><button data-action="files">${icon("files")}Abrir archivos</button></div>`,
+    <div class="footer"><button data-action="folder">${icon("folder-open")}${ui.folder}</button><button data-action="files">${icon("files")}${ui.files}</button></div>`,
   );
   modal.querySelector("input").oninput = (e) => {
     const term = Report.fold(e.target.value);
@@ -507,10 +580,7 @@ function sessionPicker() {
     );
     $(".choices .empty")?.remove();
     if (!$(".choices button:not([hidden])"))
-      $(".choices").insertAdjacentHTML(
-        "beforeend",
-        empty("No se encontraron sesiones."),
-      );
+      $(".choices").insertAdjacentHTML("beforeend", empty(ui.noResults));
   };
 }
 function savedPicker() {
@@ -519,22 +589,19 @@ function savedPicker() {
     r.items.forEach((i) => {
       if (!stored.has(key(r, i))) return;
       html += `<button data-action="savedItem" data-id="${i.id}" data-k="${k}"><span>
-      ${format(i.original)} → ${format(i.better)}
-      <small>${esc(r.name)} · ${esc(Report.displayDate(r.date))}</small>
+      ${format(i.original)} → ${format(i.better)}${meaning(i)}
+      <small>${esc(r.name)} · ${esc(Report.displayDate(r.date, language))}</small>
       </span>${icon("chevron-right")}</button>`;
     }),
   );
-  popup(
-    "Guardados",
-    `<div class="choices">${html || empty("Usa el marcador de una corrección para guardarla aquí. Se muestran las correcciones guardadas de las sesiones abiertas.")}</div>`,
-  );
+  popup(ui.saved, `<div class="choices">${html || empty(ui.noSaved)}</div>`);
 }
 function readingPicker() {
   popup(
-    "Opciones de lectura",
-    `<div class="between setting">Tamaño del texto
-    <div class="inline">${tool("smaller", "minus", "Reducir texto", textSize <= 14 ? "disabled" : "")}${textSize} px${tool("larger", "plus", "Ampliar texto", textSize >= 24 ? "disabled" : "")}</div></div>
-    <label class="between setting">Resaltar correcciones<input type="checkbox" ${highlighted ? "checked" : ""}></label>`,
+    ui.reading,
+    `<div class="between setting">${ui.size}
+    <div class="inline">${tool("smaller", "minus", ui.smaller, textSize <= 14 ? "disabled" : "")}${textSize} px${tool("larger", "plus", ui.larger, textSize >= 24 ? "disabled" : "")}</div></div>
+    <label class="between setting">${ui.highlights}<input type="checkbox" ${highlighted ? "checked" : ""}></label>`,
   );
   modal.querySelector("input").onchange = (e) => {
     highlighted = e.target.checked;
@@ -543,43 +610,74 @@ function readingPicker() {
   };
 }
 
-async function loadReports(read, folder, refreshable = true, refresh = false) {
+async function loadReports(
+  read,
+  folder,
+  refreshable = true,
+  refresh = false,
+  automatic = false,
+) {
   try {
     const entries = await read();
+    if (
+      automatic &&
+      Object.values(libraries).some((book) => book.sessions !== book.demo)
+    )
+      return;
     const parsed = entries
       .map((f) => Report.parse(f.text, f.name))
       .filter(Boolean);
-    if (!parsed.length) {
+    if (!parsed.length && !automatic && !refresh) {
       modal.close();
-      notice(
-        "No se encontraron informes con una transcripción. Abre la carpeta ai_speaking o selecciona los archivos .md desde Sesiones.",
-      );
+      notice(ui.noReports);
       return;
     }
-    parsed.sort((a, b) =>
-      b.filename
-        .split("/")
-        .pop()
-        .localeCompare(a.filename.split("/").pop(), "es", { numeric: true }),
-    );
-    source = folder;
-    reloadSource = refreshable
+    const rescan = refreshable
       ? () => loadReports(read, folder, true, true)
       : null;
-    sessions = parsed;
-    const next = refresh && parsed.find((r) => r.filename === report.filename);
-    switchSession(next || parsed[0]);
-    notice(
-      entries.length === parsed.length
-        ? ""
-        : `Se han omitido ${entries.length - parsed.length} archivos sin una transcripción reconocible.`,
-    );
+    libraries[language].report = report;
+    for (const [code, book] of Object.entries(libraries)) {
+      const rows = parsed
+        .filter((r) => r.language === code)
+        .sort((a, b) =>
+          b.filename
+            .split("/")
+            .pop()
+            .localeCompare(a.filename.split("/").pop(), code, {
+              numeric: true,
+            }),
+        );
+      if (
+        !rows.length &&
+        !automatic &&
+        book.read !== read &&
+        !(refreshable && book.sessions === book.demo)
+      )
+        continue;
+      book.read = refreshable ? read : null;
+      book.sessions = rows.length ? rows : book.demo;
+      book.source = folder;
+      book.reloadSource = rescan;
+      book.report =
+        (refresh &&
+          book.sessions.find((r) => r.filename === book.report.filename)) ||
+        book.sessions[0];
+    }
+    const selectAvailable =
+      !refresh &&
+      (!automatic || !preferredLanguage) &&
+      parsed.length &&
+      !parsed.some((r) => r.language === language);
+    const next = selectAvailable ? parsed[0].language : language;
+    changeLanguage(next, true);
+    if (!entries.length) notice(ui.noLocal);
+    else if (!parsed.length) notice(ui.noReports);
+    else if (entries.length !== parsed.length)
+      notice(ui.skipped(entries.length - parsed.length));
     if (refresh) sessionPicker();
   } catch {
     modal.close();
-    notice(
-      "No se pudo leer la carpeta. Comprueba los permisos y vuelve a abrirla.",
-    );
+    notice(automatic ? ui.localFailed : ui.failed);
   }
 }
 const isMd = (name) => /\.(md|markdown)$/i.test(name) && !name.startsWith(".");
@@ -622,8 +720,7 @@ async function openFolder() {
 for (const input of [$("#directory"), $("#files")]) {
   input.onchange = () => {
     const files = [...input.files],
-      folder =
-        files[0]?.webkitRelativePath?.split("/")[0] || "Archivos seleccionados";
+      folder = files[0]?.webkitRelativePath?.split("/")[0] || ui.selectedFiles;
     input.value = "";
     if (!files.length) return;
     const entries = files
@@ -647,8 +744,8 @@ document.addEventListener(
   (e) => {
     if (!e.target.matches(".cards details")) return;
     $(".reveal").textContent = $$(".cards details").every((card) => card.open)
-      ? "Ocultar todos los ejemplos"
-      : "Mostrar todos los ejemplos";
+      ? ui.hideExamples
+      : ui.showExamples;
   },
   true,
 );
@@ -658,6 +755,18 @@ document.addEventListener("click", (e) => {
   const { action, k, id, type } = btn.dataset;
   const r = sessions[k];
   switch (action) {
+    case "language":
+      if (btn.dataset.lang !== language) changeLanguage(btn.dataset.lang);
+      break;
+    case "translations":
+      translations = !translations;
+      btn.setAttribute("aria-pressed", translations);
+      $$(".translation").forEach((el) => (el.hidden = !translations));
+      try {
+        localStorage.setItem("habla-translations", translations ? "on" : "off");
+      } catch {}
+      updateLocation();
+      break;
     case "reveal": {
       const cards = $$(".cards details");
       const show = !cards.every((card) => card.open);
@@ -794,6 +903,7 @@ $$("[data-i]").forEach(
       span.dataset.i === "chevron-down" ? 16 : 19,
     )),
 );
+updateChrome();
 render();
 
 // Only the optional loopback server can open a folder automatically.
@@ -811,25 +921,6 @@ async function loadLocalReports() {
     if (!response.ok) throw new Error();
     return response.json();
   };
-  return local()
-    .then((entries) => {
-      if (sessions !== demo) return;
-      if (entries.length) {
-        let first = entries;
-        return loadReports(() => {
-          const data = first;
-          first = null;
-          return data || local();
-        }, "ai_speaking");
-      } else
-        notice(
-          "No hay informes en ~/Documents/personal_vault/languages/ai_speaking. Se muestran ejemplos.",
-        );
-    })
-    .catch(() =>
-      notice(
-        "No se ha podido leer la carpeta local. Comprueba los permisos o usa Abrir carpeta.",
-      ),
-    );
+  return loadReports(local, "ai_speaking", true, false, true);
 }
 const readerReady = loadLocalReports();

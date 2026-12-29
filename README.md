@@ -1,6 +1,6 @@
 # Habla
 
-Read Spanish conversation reviews from Markdown files on your computer. Habla matches phrases to your tutor’s numbered corrections. It does not generate corrections, change the reports, or send their content to an external service.
+Read Spanish and German conversation reviews from Markdown files on your computer. Habla matches phrases to your tutor’s numbered corrections. It does not generate corrections, change the reports, or send their content to an external service.
 
 ## Open your reports
 
@@ -19,7 +19,13 @@ Open <http://127.0.0.1:3000> in your browser. The local server listens only on t
 SPEECH_REPORTS_DIR="$HOME/Documents/Spanish reports" PORT=3100 npm start
 ```
 
-**Sesiones** lets you search by topic, filename or date. Files are sorted by filename in descending order so ISO dates appear newest first. Use the circular arrow in **Sesiones** to rescan after adding reports. If your browser provides a one-time file selection instead of a directory handle, use **Abrir carpeta** again. Two fictional examples are included and marked **Ejemplo**.
+**Sesiones** lets you search by topic, filename or date. Files are sorted by filename in descending order so ISO dates appear newest first. Use the circular arrow in **Sesiones** to rescan after adding reports. If your browser provides a one-time file selection instead of a directory handle, use **Abrir carpeta** again. Each language has two fictional examples, marked **Ejemplo** or **Example**, until you load your own sessions for that language.
+
+## Switch languages
+
+Select **Español** or **Deutsch** in the header. The German view uses a soft red theme, English controls and explanations, and German conversation text. Select **Translations** (the globe on smaller screens) to hide or reveal the English lines under the tutor’s German. The browser remembers your language and translation preferences when local storage is enabled.
+
+You can keep both languages in the same folder. Habla uses the report headings to identify the language, so you can also use `ai_speaking/spanish` and `ai_speaking/german` for reports with identical filenames. The session list and bookmarks are separate for each language. **Sessions** and **Open folder** work like **Sesiones** and **Abrir carpeta**.
 
 ## Read and practice
 
@@ -30,9 +36,11 @@ SPEECH_REPORTS_DIR="$HOME/Documents/Spanish reports" PORT=3100 npm start
 
 ## Report format
 
-Use UTF-8 `.md` or `.markdown` files with one session per file. See `examples.js` for two complete examples. The reader accepts optional Markdown fences and continued sections in the same file.
+Use UTF-8 `.md` or `.markdown` files with one session per file. See `examples.js` for complete examples in both languages. The reader accepts optional Markdown fences and continued sections in the same file.
 
-The report title is `# Sesión de español: 2026-12-28, Tema`. Use the headings `## Resumen`, `## Transcripción`, `## Correcciones`, `## Valoración general` and `## Para practicar`. Start each turn on a new line with `**Yo:**` or `**Tutor:**`. Mark phrases like `**hemos ido**[1]`. Use the five correction columns in order — number, original, type (❌, 🌎, 💬, ❓), alternative, explanation. Counts come from the table. An unmatched reference remains visible as text.
+**Spanish.** The report title is `# Sesión de español: 2026-12-28, Tema`. Use the headings `## Resumen`, `## Transcripción`, `## Correcciones`, `## Valoración general` and `## Para practicar`. Start each turn on a new line with `**Yo:**` or `**Tutor:**`. Mark phrases like `**hemos ido**[1]`. Use the five correction columns in order — number, original, type (❌, 🌎, 💬, ❓), alternative, explanation. Counts come from the table. An unmatched reference remains visible as text.
+
+**German.** Use `# German session: 2026-12-28, Ein Wochenende in Berlin` and the headings `## Summary`, `## Transcript`, `## Corrections`, `## Overall feedback` and `## Focus areas`. Include `Topic` and `Estimated level (CEFR)` in the summary. Label turns with `**Me:**` and `**Tutor:**`. Put each tutor translation in italics on the next line. Add a numbered reference after each highlighted phrase, such as `**a slice of cake**[4]`. Use five table columns in order — number, what I said, type (❌, 💬, 🇬🇧, ❓), better German with the English meaning in brackets, and why. English help and unclear transcripts have separate filters. Under **Focus areas** use `### Grammar`, `### Vocabulary` and `### For next session`.
 
 The reader supports the report’s specific Markdown conventions, including bold, italic and lists. It does not execute HTML or render arbitrary Markdown extensions.
 

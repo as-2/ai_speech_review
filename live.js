@@ -17,6 +17,7 @@
   function saveView() {
     // Never put report text, file contents or directory handles into storage.
     const state = {
+      language,
       demo: sessions === demo,
       filename: report.filename,
       tab,
@@ -42,10 +43,15 @@
     } catch {
       return;
     }
-    if (!state || state.demo !== (sessions === demo)) return;
+    if (
+      !state ||
+      state.language !== language ||
+      state.demo !== (sessions === demo)
+    )
+      return;
     const previous = sessions.find((r) => r.filename === state.filename);
     if (!previous) return;
-    report = previous;
+    report = libraries[language].report = previous;
     tab = state.tab;
     activeFilter = report.items.some((i) => i.type === state.activeFilter)
       ? state.activeFilter

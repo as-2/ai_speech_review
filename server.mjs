@@ -19,6 +19,7 @@ const assets = new Set([
   "examples.js",
   "parser.js",
   "app.js",
+  "ui.js",
   "live.js",
   ...(await readdir(join(base, "assets"))).map((name) => "assets/" + name),
 ]);

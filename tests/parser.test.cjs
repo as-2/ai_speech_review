@@ -133,3 +133,90 @@ test("plain and bold labels retain nested notes and formatted text", () => {
     { name: "Naturalidad", lines: ["Bien."] },
   ]);
 });
+
+const germanExamples = vm.runInNewContext(
+  fs.readFileSync(require.resolve("../examples.js"), "utf8") +
+    "\ngermanExamples;",
+);
+test("identifies languages by report content and separates German translations", () => {
+  const filename = "2026-12-28.md";
+  assert.equal(Report.parse(examples[0], filename).language, "es");
+  const r = Report.parse(germanExamples[0], filename);
+  assert.equal(r.language, "de");
+  assert.equal(r.level, "A1+");
+  assert.equal(r.name, "Ein Wochenende in Berlin");
+  assert.equal(Report.displayDate(r.date, r.language), "28 December 2026");
+  assert.equal(
+    r.turns[0].text,
+    "Hallo! Wie war dein Wochenende? Warst du in Berlin?",
+  );
+  assert.equal(
+    r.turns[0].translation,
+    "Hi! How was your weekend? Were you in Berlin?",
+  );
+  assert.equal(r.turns[1].mine, true);
+  assert.equal(r.items[0].better, "Ich bin nach Berlin gefahren.");
+  assert.equal(r.items[0].meaning, "I went to Berlin.");
+  assert.deepEqual(
+    r.items.map((i) => i.type),
+    ["error", "error", "natural", "english", "unclear"],
+  );
+  assert.deepEqual(
+    r.assessment.map((g) => g.name),
+    [
+      "Level",
+      "Topic",
+      "What I did well",
+      "My main error patterns",
+      "Comprehension",
+    ],
+  );
+  assert.deepEqual(
+    r.practice.map((g) => g.name),
+    ["Grammar", "Vocabulary", "For next session"],
+  );
+});
+test("German examples link each learner phrase to its correction and preserve the gloss", () => {
+  for (const text of germanExamples) {
+    const r = Report.parse(text);
+    const links = r.turns
+      .filter((t) => t.mine)
+      .flatMap((t) => t.parts)
+      .filter((p) => p.id);
+    assert.deepEqual(
+      links,
+      r.items.map((i) => ({ id: i.id, text: i.original, type: i.type })),
+    );
+    assert.ok(r.items.every((i) => i.meaning));
+    assert.ok(r.turns.every((t) => (t.mine ? !t.translation : t.translation)));
+  }
+});
+test("German continued reports preserve unannotated lines and optional feedback", () => {
+  const r = Report.parse(
+    [
+      "```markdown",
+      "## Transcript",
+      "**Tutor:** Was möchtest du?",
+      "_What would you like?_",
+      "**Me:** **water**[1], bitte.",
+      "**Tutor:** Hier, bitte.",
+      "(continued)",
+      "```",
+      "```md",
+      "## Corrections",
+      "| 1 | water | 🇬🇧 English used | Wasser [water] | Give the German. |",
+      "## Overall feedback",
+      "- Comprehension: Good.",
+      "- Progress: You remembered *bitte*.",
+      "```",
+    ].join("\n"),
+  );
+  assert.equal(r.turns[0].translation, "What would you like?");
+  assert.equal(r.turns[2].text, "Hier, bitte.");
+  assert.equal(r.turns[2].translation, undefined);
+  assert.equal(
+    r.turns[1].parts.find((part) => part.id === "1").type,
+    "english",
+  );
+  assert.equal(r.assessment[1].name, "Progress");
+});

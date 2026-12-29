@@ -108,3 +108,130 @@ const examples = [
 2. Me gustaría mudarme en enero.
 3. Esta semana he visto varios pisos.`
 ];
+
+// Fictional beginner reports in the tutor's English-language Markdown format.
+const germanExamples = [
+`# German session: 2026-12-28, Ein Wochenende in Berlin
+
+## Summary
+- Topic: A weekend in Berlin
+- Estimated level (CEFR): A1+
+- Corrections: 2 ❌, 1 💬, 1 🇬🇧, 1 ❓
+
+## Transcript
+**Tutor:** Hallo! Wie war dein Wochenende? Warst du in Berlin?
+*Hi! How was your weekend? Were you in Berlin?*
+
+**Me:** Ja, es war schön! **Ich habe nach Berlin gefahren**[1]. Ich war dort mit meiner Schwester.
+
+**Tutor:** Toll, du bist nach Berlin gefahren! Was habt ihr dort gemacht?
+*Great, you went to Berlin! What did you do there?*
+
+**Me:** **Am Samstag wir haben**[2] ein Museum besucht. Danach haben wir **eine Mahlzeit zu uns genommen**[3].
+
+**Tutor:** Und was habt ihr gegessen?
+*And what did you eat?*
+
+**Me:** Ich habe **a slice of cake**[4] gegessen. Meine Schwester hat einen Kaffee getrunken.
+
+**Tutor:** Ein Stück Kuchen, lecker! Wann seid ihr zurückgefahren?
+*A slice of cake, delicious! When did you travel back?*
+
+**Me:** Am Sonntag. Wir sind um **acht Zug Uhr**[5] zurückgefahren.
+
+## Corrections
+| # | What I said | Type | Better | Why |
+|---|---|---|---|---|
+| 1 | Ich habe nach Berlin gefahren | ❌ | Ich bin nach Berlin gefahren. [I went to Berlin.] | **Haben/sein:** Use **sein** with *fahren* when you travel from one place to another. With *ich*, say *ich bin gefahren*. |
+| 2 | Am Samstag wir haben | ❌ | Am Samstag haben wir [On Saturday we …] | **Verb position:** The verb goes in the second position. *Am Samstag* takes the first position, so *haben* comes before *wir*. |
+| 3 | eine Mahlzeit zu uns genommen | 💬 | etwas gegessen [had something to eat] | Your phrase is correct but quite formal. With friends, *wir haben etwas gegessen* sounds more relaxed. |
+| 4 | a slice of cake | 🇬🇧 | ein Stück Kuchen [a slice of cake] | Use *ein Stück* for a piece or slice. You can also say *ein Stück Brot*. |
+| 5 | acht Zug Uhr | ❓ | acht Uhr [eight o’clock] | The transcript may have mixed up the time and the train. You probably meant *um acht Uhr* or *mit dem Zug um acht Uhr*. |
+
+## Overall feedback
+- **What I did well:** You used *ich war* to talk about the weekend and *ich habe … gegessen* to describe your snack.
+- **My main error patterns:** Practise *sein* with travel verbs [1] and putting the verb second after a time phrase [2].
+- **Comprehension:** You followed the questions about your trip and understood what the tutor asked about food, even though you needed one English phrase [4].
+
+## Focus areas
+### Grammar
+1. **Travelling in the past.** For movement to a destination, use *sein* with *gefahren* or *gegangen*.
+   - Ich bin nach Berlin gefahren. *I went to Berlin.*
+   - Wir sind ins Café gegangen. *We went to the café.*
+2. **Verb in second position.** When you start with a time, put the verb before the subject.
+   - Am Samstag habe ich Kaffee getrunken. *On Saturday I drank coffee.*
+   - Heute fahre ich nach Hause. *Today I’m going home.*
+
+### Vocabulary
+- **das Wochenende, die Wochenenden:** Wie war dein Wochenende? *How was your weekend?*
+- **der Bahnhof, die Bahnhöfe:** Wo ist der Bahnhof? *Where is the station?*
+- **der Zug, die Züge:** Der Zug ist da. *The train is here.*
+- **das Museum, die Museen:** Wir besuchen ein Museum. *We’re visiting a museum.*
+- **ein Stück Kuchen:** Ich möchte ein Stück Kuchen. *I’d like a slice of cake.*
+- **fahren, ist gefahren:** Ich bin mit dem Zug gefahren. *I travelled by train.*
+- **essen, hat gegessen:** Was hast du gegessen? *What did you eat?*
+- **zurückfahren, ist zurückgefahren:** Wann bist du zurückgefahren? *When did you travel back?*
+
+### For next session
+1. Ich bin mit meiner Schwester nach Berlin gefahren. *I went to Berlin with my sister.*
+2. Am Samstag haben wir ein Museum besucht. *On Saturday we visited a museum.*
+3. Im Café habe ich ein Stück Kuchen gegessen. *At the café I ate a slice of cake.*`,
+
+`# German session: 2026-12-21, In der Bäckerei
+
+## Summary
+- Topic: Ordering at a bakery
+- Estimated level (CEFR): A1
+- Corrections: 1 ❌, 0 💬, 1 🇬🇧, 0 ❓
+
+## Transcript
+**Tutor:** Guten Morgen! Was möchten Sie?
+*Good morning! What would you like?*
+
+**Me:** Guten Morgen! Ich möchte zwei **bread rolls**[1], bitte.
+
+**Tutor:** Zwei Brötchen, gerne. Möchten Sie auch etwas trinken?
+*Two bread rolls, of course. Would you also like something to drink?*
+
+**Me:** Ja, einen Tee, bitte. **Wie viel kostet die Brötchen**[2]?
+
+**Tutor:** Die Brötchen kosten zwei Euro. Sonst noch etwas?
+*The bread rolls cost two euros. Anything else?*
+
+**Me:** Nein, danke. Das ist alles.
+
+## Corrections
+| # | What I said | Type | Better | Why |
+|---|---|---|---|---|
+| 1 | bread rolls | 🇬🇧 | Brötchen [bread rolls] | The singular and plural forms sound the same. Say *ein Brötchen* or *zwei Brötchen*. |
+| 2 | Wie viel kostet die Brötchen | ❌ | Wie viel kosten die Brötchen? [How much are the bread rolls?] | **Conjugation:** You’re asking about two rolls. Use *kosten* for the plural and *kostet* for one item. |
+
+## Overall feedback
+- **What I did well:** You ordered politely with *ich möchte* and ended the conversation naturally with *Das ist alles*.
+- **My main error patterns:** Match the verb to one item or several items [2]. Keep the word *Brötchen* handy [1].
+- **Comprehension:** You understood the offer of a drink and the final question.
+
+## Focus areas
+### Grammar
+1. **One item or several.** Use *kostet* for one and *kosten* for more than one.
+   - Was kostet der Tee? *How much is the tea?*
+   - Was kosten die Brötchen? *How much are the rolls?*
+2. **Polite requests.** Start your order with *ich möchte*.
+   - Ich möchte einen Tee. *I’d like a tea.*
+   - Ich möchte zwei Brötchen. *I’d like two rolls.*
+
+### Vocabulary
+- **das Brötchen, die Brötchen:** Zwei Brötchen, bitte. *Two rolls, please.*
+- **das Brot, die Brote:** Das Brot ist frisch. *The bread is fresh.*
+- **die Bäckerei, die Bäckereien:** Die Bäckerei ist hier. *The bakery is here.*
+- **der Tee, die Tees:** Ich möchte einen Tee. *I’d like a tea.*
+- **die Brezel, die Brezeln:** Eine Brezel, bitte. *One pretzel, please.*
+- **kosten:** Was kostet das? *How much is that?*
+- **sonst noch etwas:** Sonst noch etwas? *Anything else?*
+- **zum Mitnehmen:** Zum Mitnehmen, bitte. *To go, please.*
+
+### For next session
+1. Ich möchte eine Brezel, bitte. *I’d like a pretzel, please.*
+2. Was kosten zwei Brötchen? *How much are two bread rolls?*
+3. Das ist alles, danke. *That’s all, thank you.*`
+];

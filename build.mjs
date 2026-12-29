@@ -20,6 +20,12 @@ const html = text("index.html")
     /<script src="([^"]+)"><\/script>/g,
     (_, file) => "<script>\n" + text(file) + "\n</script>",
   )
+  .replaceAll("assets/berlin.svg", data("assets/berlin.svg", "image/svg+xml"))
+  .replaceAll("assets/logo-de.svg", data("assets/logo-de.svg", "image/svg+xml"))
+  .replaceAll(
+    "assets/tutor-de.svg",
+    data("assets/tutor-de.svg", "image/svg+xml"),
+  )
   .replaceAll("assets/tutor.svg", data("assets/tutor.svg", "image/svg+xml"))
   .replaceAll("assets/yo.svg", data("assets/yo.svg", "image/svg+xml"))
   .replaceAll("assets/logo.svg", data("assets/logo.svg", "image/svg+xml"))

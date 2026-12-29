@@ -25,7 +25,8 @@ test(
       "live.js",
       "server.mjs",
       "style.css",
-    "fonts.css",
+      "fonts.css",
+      "ui.js",
       "app.js",
       "assets/yo.svg",
     ])

@@ -9,6 +9,7 @@ const Report = (() => {
   const types = [
     ["error", /❌|\berror\b/],
     ["natural", /💬|natural/],
+    ["english", /🇬🇧|english used|english help/],
     ["regional", /🌎|🌍|america|regional|espana/],
     ["unclear", /❓|duda|transcrip|inciert|confus|unclear|poco claro/],
   ];
@@ -22,7 +23,7 @@ const Report = (() => {
   }
 
   // Reports use headings, bold labels or plain list labels for assessment topics.
-  function assessmentSections(lines, level, topic) {
+  function assessmentSections(lines, level, topic, german) {
     const groups = [];
     const nonEmpty = lines.filter((line) => line.trim());
     const indent = nonEmpty.length
@@ -46,16 +47,19 @@ const Report = (() => {
         groups.push({ name, lines: label?.[2] ? [label[2]] : [] });
       } else {
         if (!groups.length)
-          groups.push({ name: "Valoración general", lines: [] });
+          groups.push({
+            name: german ? "Overall feedback" : "Valoración general",
+            lines: [],
+          });
         groups.at(-1).lines.push(line);
       }
     }
     const contains = (pattern) =>
       groups.some((g) => pattern.test(fold(g.name)));
-    if (topic && !contains(/\btema\b/))
-      groups.unshift({ name: "Tema", lines: [topic] });
-    if (level && !contains(/\b(nivel|mcer)\b/))
-      groups.unshift({ name: "Nivel", lines: [level] });
+    if (topic && !contains(/\b(tema|topic)\b/))
+      groups.unshift({ name: german ? "Topic" : "Tema", lines: [topic] });
+    if (level && !contains(/\b(nivel|mcer|level|cefr)\b/))
+      groups.unshift({ name: german ? "Level" : "Nivel", lines: [level] });
     return groups;
   }
 
@@ -64,6 +68,11 @@ const Report = (() => {
       .replace(/^\uFEFF/, "")
       .replace(/\r\n?/g, "\n")
       .split("\n");
+    const german = lines.some(
+      (line) =>
+        /^#\s+German session\s*:/i.test(plain(line)) ||
+        /^##\s+Transcript$/i.test(plain(line)),
+    );
     const sections = {
       summary: [],
       transcript: [],
@@ -75,19 +84,25 @@ const Report = (() => {
       title = "";
     for (const line of lines) {
       const s = line.trim();
-      if (/^(```|~~~|\(continúa\))/i.test(s)) continue;
-      const heading = plain(s).match(/^#\s+Sesión de español\s*:\s*(.*)/i);
+      if (/^(```|~~~|\((?:continúa|continued)\))/i.test(s)) continue;
+      const heading = plain(s).match(
+        /^#\s+(?:Sesión de español|German session)\s*:\s*(.*)/i,
+      );
       if (heading) {
         title ||= heading[1];
         continue;
       }
       if (/^##\s/.test(s)) {
         const key = fold(s);
-        if (key.includes("resumen")) section = "summary";
+        if (key.includes("resumen") || key.includes("summary"))
+          section = "summary";
         else if (key.includes("transcrip")) section = "transcript";
-        else if (key.includes("correccion")) section = "corrections";
-        else if (key.includes("valoracion")) section = "assessment";
-        else if (key.includes("para practicar")) section = "practice";
+        else if (key.includes("correccion") || key.includes("corrections"))
+          section = "corrections";
+        else if (key.includes("valoracion") || key.includes("overall feedback"))
+          section = "assessment";
+        else if (key.includes("para practicar") || key.includes("focus areas"))
+          section = "practice";
         else section = null;
       } else if (section) sections[section].push(line);
     }
@@ -98,8 +113,8 @@ const Report = (() => {
         ?.split(/:\s*/)
         .slice(1)
         .join(": ") || "";
-    const topic = field(/\bTema\s*:/i);
-    const level = field(/\bNivel[^:]*:/i);
+    const topic = field(/\b(?:Tema|Topic)\s*:/i);
+    const level = field(/\b(?:Nivel|Estimated level|Level)[^:]*:/i);
     const dateMatch = title.match(/^(.+?)(?:\s*,\s*|\s+[—–-]\s+)(.+)$/);
     const date =
       dateMatch?.[1] || title || filename.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
@@ -107,14 +122,15 @@ const Report = (() => {
       dateMatch?.[2] ||
       topic ||
       filename.split("/").pop().replace(/\.md$/i, "") ||
-      "Sesión de español";
+      (german ? "German session" : "Sesión de español");
 
     const turns = [];
     for (const line of sections.transcript) {
       const found = line.match(
-        /^\s*(?:[-*>]\s+)?(?:\*\*|__)?(Yo|Tutor)\s*(?:(?:\*\*|__)\s*:|:(?:\*\*|__)?)[ \t]*(.*)$/i,
+        /^\s*(?:[-*>]\s+)?(?:\*\*|__)?(Yo|Me|Tutor)\s*(?:(?:\*\*|__)\s*:|:(?:\*\*|__)?)[ \t]*(.*)$/i,
       );
-      if (found) turns.push({ mine: fold(found[1]) === "yo", text: found[2] });
+      if (found)
+        turns.push({ mine: fold(found[1]) !== "tutor", text: found[2] });
       else if (turns.length) turns.at(-1).text += "\n" + line;
     }
     if (!turns.length) return null;
@@ -129,17 +145,26 @@ const Report = (() => {
       const id = plain(cells[0]).replace(/^#|^\[|\]$/g, "");
       if (!/^\d+$/.test(id) || items.some((item) => item.id === id)) continue;
       const [, original, label, better, ...why] = cells;
+      const meaning = german && better.match(/^(.+?)\s*\[([^\[\]]+)\]\s*$/);
       items.push({
         id,
         original,
         label,
         type: category(label),
-        better,
+        better: meaning ? meaning[1].trim() : better,
+        meaning: meaning ? meaning[2].trim() : "",
         why: why.join(" | "),
       });
     }
     for (const turn of turns) {
       turn.text = turn.text.trim();
+      if (german && !turn.mine) {
+        const translation = turn.text.match(/\n\s*([*_])(?![*_])(.+?)\1\s*$/);
+        if (translation) {
+          turn.translation = translation[2].trim();
+          turn.text = turn.text.slice(0, translation.index).trimEnd();
+        }
+      }
       turn.parts = [];
       let start = 0;
       const refs = /\*\*((?:(?!\*\*)[\s\S])+?)\*\*\s*\[(\d+)\]/g;
@@ -161,11 +186,15 @@ const Report = (() => {
       if (header) practice.push({ name: plain(header[1]), lines: [] });
       else {
         if (!practice.length && line.trim())
-          practice.push({ name: "Para practicar", lines: [] });
+          practice.push({
+            name: german ? "Focus areas" : "Para practicar",
+            lines: [],
+          });
         practice.at(-1)?.lines.push(line);
       }
     }
     return {
+      language: german ? "de" : "es",
       name,
       date,
       level,
@@ -176,20 +205,21 @@ const Report = (() => {
         sections.assessment,
         level,
         topic !== name ? topic : "",
+        german,
       ),
       practice,
       filename,
     };
   }
 
-  function displayDate(date) {
+  function displayDate(date, language = "es") {
     const iso = date.match(/^(\d{4})-(\d\d?)-(\d\d?)$/);
     const eu = date.match(/^(\d\d?)[/.\-](\d\d?)[/.\-](\d{4})$/);
     if (!iso && !eu) return date;
     const day = eu
       ? new Date(+eu[3], +eu[2] - 1, +eu[1])
       : new Date(+iso[1], +iso[2] - 1, +iso[3]);
-    return day.toLocaleDateString("es-ES", {
+    return day.toLocaleDateString(language === "de" ? "en-GB" : "es-ES", {
       day: "numeric",
       month: "long",
       year: "numeric",
