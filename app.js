@@ -211,7 +211,7 @@ function turnView(turn) {
     )
     .join("");
   return `<article class="turn ${turn.mine ? "mine" : ""}"><img src="${portraits[who]}" alt="">
-    <div><h3>${who}</h3><p>${parts}</p></div></article>`;
+    <p><strong class="speaker">${who}:</strong>&nbsp;${parts}</p></article>`;
 }
 function filtered() {
   return report.items.filter((i) => !activeFilter || activeFilter === i.type);
