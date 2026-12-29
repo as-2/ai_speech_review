@@ -41,3 +41,9 @@ The reader supports the report’s specific Markdown conventions, including bold
 Run `npm test` for the parser tests and `npm run build` to regenerate the portable HTML from source. Start the local reader with `npm start`. For a static preview with the folder picker and no local report API, serve only the public assets or use `node server.mjs --preview` on an appropriate network. Preview mode listens on all interfaces on port 3000.
 
 DM Sans and Lora use the SIL Open Font License. Lucide icon licensing is included in `assets/`. The skyline, logo and avatars are local SVGs.
+
+## Navigate a report
+
+Use **Índice** to jump to a turn in **Transcripción**, a visible item in **Correcciones**, or a section of **Valoración** or **Práctica**. On narrow screens, tap **Índice** above the text to open the same list. Use Escape to close it.
+
+For assessment topics, use Markdown headings like `### Lo que hiciste bien` or list labels like `- **Lo que hiciste bien:** …`. The reader also recognizes plain labels followed by a colon. Indent examples under a label to keep them together. **Nivel** comes from the summary when the assessment has no separate level section.

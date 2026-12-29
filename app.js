@@ -75,7 +75,7 @@ function notice(message) {
     : "";
 }
 function render() {
-  const { name, date, level, items, topic } = report;
+  const { name, date, level, items } = report;
   document.title = name + " · Habla";
   $("#summary").innerHTML = `<h1>${esc(name)}</h1>
     <div class="meta">
@@ -104,21 +104,171 @@ function render() {
     $("#content").innerHTML =
       `<section class="panel corrections">${legend()}<div id="list"></div></section>`;
     renderList();
-  } else if (tab === 2) {
-    $("#content").innerHTML =
-      `<div class="notes">${topic && topic !== name ? `<section class="panel"><h2>Tema</h2>${format(topic)}</section>` : ""}
-      <section class="panel"><h2>Valoración general</h2>${notes(report.assessment, "assessment")}</section></div>`;
   } else {
-    $("#content").innerHTML = `<div class="notes">${
-      report.practice
-        .map(
-          (p, k) => `
-      <section class="panel"><h2>${icon(["book-open", "library", "mic"][k] || "pen-line", 23)}${esc(p.name)}</h2>${practiceView(p)}</section>`,
-        )
-        .join("") || empty("No hay ejercicios en este informe.")
-    }</div>`;
+    $("#content").innerHTML = notesView();
   }
+  buildOutline();
 }
+function sectionIcon(name) {
+  const title = Report.fold(name);
+  if (/nivel|mcer|progreso/.test(title)) return "chart-no-axes-column";
+  if (/bien|acierto|fortalez|positivo/.test(title)) return "circle-check";
+  if (/error|mejorar|repasar/.test(title)) return "target";
+  if (/natural|espanol/.test(title)) return "message-circle";
+  if (/gramatica/.test(title)) return "book-open";
+  if (/vocabulario/.test(title)) return "library";
+  if (/proxima/.test(title)) return "mic";
+  return "pen-line";
+}
+
+function notesView() {
+  const practice = tab === 3;
+  const groups = practice ? report.practice : report.assessment;
+  if (!groups.length)
+    return empty(
+      practice
+        ? "No hay ejercicios en este informe."
+        : "No hay valoración en este informe.",
+    );
+  return `<div class="notes">${groups
+    .map(
+      (group) => `
+    <section class="panel${!practice && group.name === "Nivel" && group.lines.length === 1 && group.lines[0].length < 16 ? " level-summary" : ""}">
+      <h2>${icon(sectionIcon(group.name), 23)}${esc(group.name)}</h2>
+      ${practice ? practiceView(group) : notes(group.lines)}
+    </section>`,
+    )
+    .join("")}</div>`;
+}
+
+const outline = $("#outline");
+const toggleOutline = $('[data-action="outline"]');
+let destinations = [];
+let activeIndex = -1;
+let landingY = null;
+function expandOutline(open) {
+  toggleOutline.setAttribute("aria-expanded", open);
+  outline.classList.toggle("expanded", open);
+  if (open) keepLinkVisible();
+}
+
+function buildOutline() {
+  expandOutline(false);
+  sizeOutline();
+  destinations = $$("#content .turn, #list article, .notes section");
+  outline.hidden = !destinations.length;
+  const corrections = tab === 1 ? filtered() : [];
+  $("#sections").innerHTML = destinations
+    .map((el, k) => {
+      el.id = "section-" + k;
+      el.tabIndex = -1;
+      let prefix, text, tooltip;
+      if (tab === 0) {
+        const turn = report.turns[k];
+        text = Report.plain(turn.parts.map((part) => part.text).join(""))
+          .trim()
+          .slice(0, 90);
+        tooltip = (turn.mine ? "Yo" : "Tutor") + " · " + text;
+        prefix = `<span class="turn-number">${String(k + 1).padStart(2, "0")}</span>`;
+      } else if (tab === 1) {
+        const item = corrections[k];
+        text = Report.plain(item.original);
+        prefix = `<span class="correction-number ${item.type}">${item.id}</span>`;
+      } else {
+        text = el.querySelector("h2").textContent;
+        prefix = icon(sectionIcon(text), 17);
+      }
+      return `<button data-action="section" data-k="${k}" aria-controls="${el.id}" title="${esc(tooltip || text)}">
+      ${prefix}<span class="${tab < 2 ? "excerpt" : ""}">${esc(text)}</span>
+    </button>`;
+    })
+    .join("");
+  activeIndex = -1;
+  landingY = null;
+  updateLocation();
+}
+function keepLinkVisible() {
+  const list = $("#sections");
+  const link = list.children[activeIndex];
+  if (!link || !list.clientHeight) return;
+  const offset = link.offsetTop - list.scrollTop;
+  if (offset < 0) list.scrollTop = link.offsetTop;
+  else if (offset + link.offsetHeight > list.clientHeight)
+    list.scrollTop = link.offsetTop + link.offsetHeight - list.clientHeight;
+}
+function setLocation(index) {
+  if (index === activeIndex) return;
+  destinations[activeIndex]?.classList.remove("located");
+  const links = $("#sections").children;
+  links[activeIndex]?.removeAttribute("aria-current");
+  activeIndex = index;
+  const link = links[index];
+  link.setAttribute("aria-current", "location");
+  $("#outline-label").textContent = link.lastElementChild.textContent;
+  keepLinkVisible();
+}
+function updateLocation() {
+  if (
+    !destinations.length ||
+    (landingY !== null && Math.abs(window.scrollY - landingY) < 2)
+  )
+    return;
+  landingY = null;
+  const line = toggleOutline.offsetWidth ? 140 : 96;
+  let index = 0;
+  if (
+    window.scrollY > 0 &&
+    window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1
+  ) {
+    index = destinations.length - 1;
+  } else {
+    // Find the last section above the reading line, even in long transcripts.
+    let end = destinations.length;
+    while (index + 1 < end) {
+      const mid = Math.floor((index + end) / 2);
+      if (destinations[mid].getBoundingClientRect().top <= line) index = mid;
+      else end = mid;
+    }
+  }
+  setLocation(index);
+}
+function goToSection(index) {
+  expandOutline(false);
+  const target = destinations[index];
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: "instant" });
+  // Several short sections may share the same maximum scroll position.
+  landingY = window.scrollY;
+  setLocation(index);
+  target.classList.add("located");
+}
+window.addEventListener("scroll", updateLocation, { passive: true });
+function sizeOutline() {
+  const compact = matchMedia(
+    tab === 0 ? "(max-width:1179px)" : "(max-width:840px)",
+  ).matches;
+  $("#reader").classList.toggle("compact", compact);
+}
+window.addEventListener("resize", () => {
+  sizeOutline();
+  expandOutline(false);
+  landingY = null;
+  updateLocation();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && outline.classList.contains("expanded")) {
+    expandOutline(false);
+    toggleOutline.focus({ preventScroll: true });
+  }
+});
+document.addEventListener("click", (e) => {
+  if (outline.classList.contains("expanded") && !outline.contains(e.target))
+    expandOutline(false);
+});
+outline.addEventListener("focusout", (e) => {
+  if (e.relatedTarget && !outline.contains(e.relatedTarget))
+    expandOutline(false);
+});
 const marker = /^(?:[-*+] |\d+[.)] |####\s+)/;
 const stripMarker = (line) => line.trim().replace(marker, "").trim();
 function noteText(line) {
@@ -299,11 +449,16 @@ function choose(id, scroll = true, open = true) {
   updateDetail();
   const target = $(`.phrase[data-id="${id}"]`);
   if (!target) return;
+  destinations[activeIndex]?.classList.remove("located");
   if (sheet.open) {
     const pos = target.getBoundingClientRect();
     const limit = sheet.getBoundingClientRect().top;
-    if (pos.bottom > limit - 20 || pos.top < 16)
-      window.scrollBy(0, pos.top - limit * 0.4);
+    const top = 120;
+    if (pos.bottom > limit - 16 || pos.top < top)
+      window.scrollBy(
+        0,
+        pos.top - Math.max(top, (top + limit - pos.height) / 2),
+      );
   } else if (scroll)
     target.scrollIntoView({
       block: "center",
@@ -546,7 +701,19 @@ document.addEventListener("click", (e) => {
       updateReading();
       readingPicker();
       break;
+    case "outline":
+      expandOutline(!outline.classList.contains("expanded"));
+      break;
+    case "section":
+      goToSection(+k);
+      break;
     case "tab":
+      if ($(".nav").getBoundingClientRect().top <= 0) {
+        window.scrollTo(
+          0,
+          $(".intro").getBoundingClientRect().bottom + window.scrollY,
+        );
+      }
       tab = +k;
       activeFilter = "";
       render();
@@ -577,7 +744,9 @@ document.addEventListener("click", (e) => {
         localStorage.setItem("habla-saved", JSON.stringify([...stored]));
       } catch {}
       if (tab === 0) updateDetail();
-      else renderList();
+      else {
+        btn.outerHTML = saveButton(report.items.find((i) => i.id === id));
+      }
       break;
     }
     case "filter":
@@ -585,8 +754,10 @@ document.addEventListener("click", (e) => {
       $$(".legend button").forEach((b) =>
         b.setAttribute("aria-pressed", b.dataset.type === activeFilter),
       );
-      if (tab === 1) renderList();
-      else choose(filtered()[0].id, false, false);
+      if (tab === 1) {
+        renderList();
+        buildOutline();
+      } else choose(filtered()[0].id, false, false);
       break;
     case "close":
       btn.closest("dialog").close();

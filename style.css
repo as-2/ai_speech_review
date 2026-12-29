@@ -79,7 +79,7 @@ svg {
   vertical-align: middle;
 }
 .wrap {
-  width: min(1160px, 90%);
+  width: min(1320px, 93%);
   margin: auto;
 }
 header {
@@ -189,6 +189,10 @@ h1 {
   margin: -18px -9px -10px 0;
 }
 .nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
   justify-content: space-between;
   border-bottom: 1px solid #d9ded8;
   gap: 20px;
@@ -236,14 +240,23 @@ nav b {
 .square:hover:enabled {
   background: #edf2ec;
 }
+#reader {
+  margin-top: 24px;
+  display: grid;
+  align-items: start;
+  grid-template-columns: clamp(218px, 18vw, 244px) minmax(0, 1fr);
+  gap: 22px;
+}
+#reader:has(#outline[hidden]) {
+  display: block;
+}
 #content {
-  margin-top: 26px;
   overflow-wrap: anywhere;
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2.05fr) minmax(338px, 1fr);
-  gap: 26px;
+  grid-template-columns: minmax(0, 2.05fr) minmax(320px, 1fr);
+  gap: 22px;
   align-items: start;
 }
 .panel,
@@ -388,11 +401,11 @@ dialog {
 }
 aside {
   position: sticky;
-  top: 20px;
+  top: 76px;
 }
 .detail {
   overflow: auto;
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100dvh - 96px);
 }
 .between {
   justify-content: space-between;
@@ -823,7 +836,7 @@ h2 {
   nav b {
     display: none;
   }
-  #content {
+  #reader {
     margin-top: 18px;
   }
   .panel {
@@ -900,22 +913,6 @@ h2 {
 .notes .subnote + .bullet {
   margin-top: 22px;
 }
-.assessment .bullet {
-  padding: 16px 0;
-  margin: 0;
-}
-.assessment .bullet::before {
-  display: none;
-}
-.assessment .bullet + .bullet {
-  border-top: 1px solid var(--line);
-}
-.assessment .bullet > strong:first-child {
-  display: block;
-  font-size: 18px;
-  color: var(--ink);
-  margin-bottom: 4px;
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
@@ -975,4 +972,194 @@ h2 {
     position: static;
     margin-bottom: 15px;
   }
+}
+
+/* Each tab supplies its own section targets to the same sticky index. */
+#outline {
+  position: sticky;
+  top: 76px;
+  z-index: 4;
+  min-width: 0;
+  font-size: 15px;
+}
+.outline-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 19px;
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.outline-head > svg {
+  color: var(--green);
+}
+.outline-head button {
+  display: none;
+}
+#sections {
+  position: relative;
+  padding: 10px;
+  max-height: calc(100dvh - 166px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c6d6cf transparent;
+}
+#sections button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  line-height: 1.45;
+  padding: 11px 10px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #53605c;
+  overflow-wrap: anywhere;
+}
+#sections button + button {
+  margin-top: 2px;
+}
+#sections button:hover {
+  background: #f3f6f3;
+}
+#sections button[aria-current] {
+  color: var(--green);
+  background: var(--pale);
+  font-weight: 700;
+}
+.turn-number,
+.correction-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 21px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.turn-number {
+  opacity: 0.8;
+}
+.correction-number {
+  line-height: 21px;
+  padding: 0 3px;
+  background: var(--bg);
+  color: var(--type);
+  border-radius: 6px;
+}
+.excerpt,
+.outline-head button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#content [id^="section-"] {
+  scroll-margin-top: 84px;
+  outline-offset: 4px;
+}
+#content [id^="section-"]:focus-visible {
+  outline: 2px solid var(--green);
+}
+@media (min-width: 1111px) and (max-width: 1320px) {
+  .legend {
+    padding-inline: 12px;
+    gap: 4px;
+  }
+  .legend button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .turns {
+    padding: 22px 20px;
+  }
+  .explain {
+    padding: 18px 21px 22px;
+  }
+}
+/* The compact menu stays above the reader, without covering its text when closed. */
+#reader.compact {
+  display: block;
+}
+.compact #outline {
+  top: 58px;
+  box-shadow: 0 0 0 6px var(--paper);
+  margin-bottom: 14px;
+  border-radius: 12px;
+}
+.compact .outline-head {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  gap: 8px;
+}
+.compact .outline-head button {
+  display: flex;
+  position: static;
+  justify-content: flex-end;
+  font-size: 14px;
+  color: var(--green);
+  margin-left: auto;
+  flex: 1;
+  min-width: 0;
+}
+.compact .outline-head button::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+}
+.compact .expanded .outline-head button svg {
+  transform: rotate(180deg);
+}
+.compact #sections {
+  display: none;
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #1928231a;
+  max-height: min(56dvh, 400px);
+}
+.compact .expanded #sections {
+  display: block;
+}
+.compact #content [id^="section-"] {
+  scroll-margin-top: 126px;
+}
+@media (max-width: 740px) {
+  .compact #outline {
+    top: 50px;
+  }
+}
+.notes .level-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 22px;
+}
+.level-summary h2,
+.level-summary p {
+  margin: 0;
+}
+.level-summary p {
+  padding: 4px 12px;
+  color: var(--green);
+  background: var(--pale);
+  font-weight: 700;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.notes .located {
+  border-color: #71aa97;
+  box-shadow: 0 0 0 2px #dfefe9;
+}
+.turn.located,
+#list .located {
+  background: #f1f8f5;
+}
+.turn.located {
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px #f1f8f5;
 }

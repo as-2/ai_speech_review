@@ -78,3 +78,58 @@ test("dates stay in local calendar time", () => {
   assert.equal(Report.displayDate("28/12/2026"), "28 de diciembre de 2026");
   assert.equal(Report.displayDate("lunes"), "lunes");
 });
+
+test("assessment groups follow report labels and include the summary level once", () => {
+  const report = Report.parse(examples[0]);
+  assert.deepEqual(
+    report.assessment.map((g) => g.name),
+    [
+      "Nivel",
+      "Lo que has hecho bien",
+      "Patrones de error",
+      "Naturalidad",
+      "Progreso",
+    ],
+  );
+  assert.equal(report.assessment[0].lines[0], "B1");
+  assert.match(report.assessment[2].lines[0], /\[1\]/);
+});
+test("assessment headings keep their examples and override the summary level", () => {
+  const report = Report.parse(`## Resumen
+- Nivel aproximado (MCER): B1
+## Transcripción
+**Yo:** ¡Hola!
+## Valoración general
+### Nivel
+B1 alto
+### Lo que hiciste bien
+- **Pasado:** Buen uso del indefinido.
+- También usaste el perfecto.
+## Para practicar
+### Vocabulario
+- **Zumo:** Tomé un zumo.`);
+  assert.deepEqual(
+    report.assessment.map((g) => g.name),
+    ["Nivel", "Lo que hiciste bien"],
+  );
+  assert.equal(report.assessment[0].lines[0], "B1 alto");
+  assert.equal(report.assessment[1].lines.length, 2);
+  assert.equal(report.practice[0].name, "Vocabulario");
+});
+test("plain and bold labels retain nested notes and formatted text", () => {
+  const report = Report.parse(`## Transcripción
+**Yo:** Hola
+## Valoración general
+- **Lo que hiciste bien:** Usaste **bien el pasado**
+  - Ejemplo: fui.
+- **Errores**: Repasa [3].
+- Naturalidad: Bien.`);
+  assert.deepEqual(report.assessment, [
+    {
+      name: "Lo que hiciste bien",
+      lines: ["Usaste **bien el pasado**", "  - Ejemplo: fui."],
+    },
+    { name: "Errores", lines: ["Repasa [3]."] },
+    { name: "Naturalidad", lines: ["Bien."] },
+  ]);
+});

@@ -21,6 +21,44 @@ const Report = (() => {
     );
   }
 
+  // Reports use headings, bold labels or plain list labels for assessment topics.
+  function assessmentSections(lines, level, topic) {
+    const groups = [];
+    const nonEmpty = lines.filter((line) => line.trim());
+    const indent = nonEmpty.length
+      ? Math.min(...nonEmpty.map((line) => line.search(/\S/)))
+      : 0;
+    const hasHeadings = nonEmpty.some((line) => /^#{3,4}\s/.test(line.trim()));
+    for (const raw of nonEmpty) {
+      const line = raw.slice(indent);
+      const title = line.match(/^#{3,4}\s+(.+)$/);
+      const text = line.replace(/^(?:[-*+] |\d+[.)] )/, "");
+      const label =
+        !hasHeadings &&
+        !/^\s/.test(line) &&
+        (text.match(/^(?:\*\*|__)([^*_]+?):(?:\*\*|__)\s*(.*)$/) ||
+          text.match(
+            /^(?:\*\*|__)([^*_]+?)(?:\*\*|__)\s*(?:[:–—-]\s*|$)(.*)$/,
+          ) ||
+          text.match(/^([^:]{1,80}):\s*(.*)$/));
+      if (title || label) {
+        const name = plain((title || label)[1]).replace(/:$/, "");
+        groups.push({ name, lines: label?.[2] ? [label[2]] : [] });
+      } else {
+        if (!groups.length)
+          groups.push({ name: "Valoración general", lines: [] });
+        groups.at(-1).lines.push(line);
+      }
+    }
+    const contains = (pattern) =>
+      groups.some((g) => pattern.test(fold(g.name)));
+    if (topic && !contains(/\btema\b/))
+      groups.unshift({ name: "Tema", lines: [topic] });
+    if (level && !contains(/\b(nivel|mcer)\b/))
+      groups.unshift({ name: "Nivel", lines: [level] });
+    return groups;
+  }
+
   function parse(raw, filename = "") {
     const lines = raw
       .replace(/^\uFEFF/, "")
@@ -134,7 +172,11 @@ const Report = (() => {
       topic,
       turns,
       items,
-      assessment: sections.assessment,
+      assessment: assessmentSections(
+        sections.assessment,
+        level,
+        topic !== name ? topic : "",
+      ),
       practice,
       filename,
     };
