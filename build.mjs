@@ -3,17 +3,18 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const text = (file) => readFileSync(file, "utf8");
 const data = (file, mime) =>
   "data:" + mime + ";base64," + readFileSync(file).toString("base64");
-const css = text("style.css").replace(
-  /url\(["']?(assets\/[^"')]+)["']?\)/g,
-  (_, file) => "url(" + data(file, "font/woff2") + ")",
-);
+const inlineCSS = (file) =>
+  text(file).replace(
+    /url\(["']?(assets\/[^"')]+)["']?\)/g,
+    (_, file) => "url(" + data(file, "font/woff2") + ")",
+  );
 const licenses = ["dm-sans", "lora", "lucide"]
   .map((name) => text("assets/" + name + "-LICENSE.txt"))
   .join("\n");
 const html = text("index.html")
   .replace(
-    /<link rel="stylesheet" href="style.css"\s*\/?>/,
-    () => "<style>" + css + "</style>",
+    /<link rel="stylesheet" href="(fonts|style)\.css"\s*\/?>/g,
+    (_, name) => "<style>" + inlineCSS(name + ".css") + "</style>",
   )
   .replace(
     /<script src="([^"]+)"><\/script>/g,

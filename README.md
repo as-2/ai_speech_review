@@ -6,7 +6,7 @@ Read Spanish conversation reviews from Markdown files on your computer. Habla ma
 
 **Single file.** Open `dist/Habla.html` in a modern browser. Choose **Abrir carpeta** and select `Documents/personal_vault/languages/ai_speaking` or its parent `languages`. If there are Markdown files in an `ai_speaking` subfolder, the folder picker prioritizes those. You can also use **Sesiones → Abrir archivos** to select one or more reports. A browser may describe folder selection as an upload. The reader processes these files in your browser. You will need to select the folder again after reloading the standalone page.
 
-**Automatic local loading.** Install Node.js 18 or newer and put the project folder in `~/Desktop/Projects`. No packages need installing. Run
+**Automatic local loading.** Install Node.js 18.11 or newer and put the project folder in `~/Desktop/Projects`. No packages need installing. Run
 
 ```sh
 cd ~/Desktop/Projects/ai_speech_review
@@ -36,9 +36,19 @@ The report title is `# Sesión de español: 2026-12-28, Tema`. Use the headings 
 
 The reader supports the report’s specific Markdown conventions, including bold, italic and lists. It does not execute HTML or render arbitrary Markdown extensions.
 
+## Hot reloading
+
+Run `npm start` or `npm run dev` once and leave it running. If you were running an older version of Habla, stop it with Ctrl+C, start it again, and refresh your browser once. After that, saving a source file or pulling changes into the running checkout updates open tabs automatically.
+
+- CSS updates in place.
+- HTML, JavaScript and bundled asset edits refresh the page. Habla restores the automatically loaded session or example, tab, filters, selected correction, scroll position and practice progress when browser session storage is available.
+- Editing `server.mjs` restarts the server. Keep the browser open while it reconnects.
+
+The server watches app files only. Use **Sesiones** to rescan Markdown reports. After a full refresh, manually selected folders and files must be reopened due to browser permissions. The standalone `dist/Habla.html` is an offline snapshot. Rebuild it with `npm run build` after edits.
+
 ## Development
 
-Run `npm test` for the parser tests and `npm run build` to regenerate the portable HTML from source. Start the local reader with `npm start`. For a static preview with the folder picker and no local report API, serve only the public assets or use `node server.mjs --preview` on an appropriate network. Preview mode listens on all interfaces on port 3000.
+Run `npm test` for the parser tests and `npm run build` to regenerate the portable HTML from source. Start the local reader with `npm start`. For a static preview with the folder picker and no local report API, serve only the public assets or use `node --watch server.mjs --preview` on an appropriate network. Preview mode listens on all interfaces on port 3000.
 
 DM Sans and Lora use the SIL Open Font License. Lucide icon licensing is included in `assets/`. The skyline, logo and avatars are local SVGs.
 

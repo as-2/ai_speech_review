@@ -797,10 +797,12 @@ $$("[data-i]").forEach(
 render();
 
 // Only the optional loopback server can open a folder automatically.
-if (
-  document.documentElement.dataset.local &&
-  ["localhost", "127.0.0.1"].includes(location.hostname)
-) {
+async function loadLocalReports() {
+  if (
+    !document.documentElement.dataset.local ||
+    !["localhost", "127.0.0.1"].includes(location.hostname)
+  )
+    return;
   const local = async () => {
     const response = await fetch("/api/sessions", {
       headers: { "X-Habla": "reader" },
@@ -809,12 +811,12 @@ if (
     if (!response.ok) throw new Error();
     return response.json();
   };
-  local()
+  return local()
     .then((entries) => {
       if (sessions !== demo) return;
       if (entries.length) {
         let first = entries;
-        loadReports(() => {
+        return loadReports(() => {
           const data = first;
           first = null;
           return data || local();
@@ -830,3 +832,4 @@ if (
       ),
     );
 }
+const readerReady = loadLocalReports();

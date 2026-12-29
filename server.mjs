@@ -1,4 +1,5 @@
 // Local-only Markdown access. Preview mode serves the application assets only.
+import { watch } from "node:fs";
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -6,7 +7,7 @@ import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const preview = process.argv.includes("--preview");
-const port = preview ? 3000 : Number(process.env.PORT || 3000);
+let port = preview ? 3000 : Number(process.env.PORT || 3000);
 const base = fileURLToPath(new URL("./", import.meta.url));
 const vault =
   process.env.SPEECH_REPORTS_DIR ||
@@ -14,9 +15,11 @@ const vault =
 const assets = new Set([
   "index.html",
   "style.css",
+  "fonts.css",
   "examples.js",
   "parser.js",
   "app.js",
+  "live.js",
   ...(await readdir(join(base, "assets"))).map((name) => "assets/" + name),
 ]);
 const mime = {
@@ -26,6 +29,46 @@ const mime = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 };
+
+// Watch directories so that replacing a file during an editor save or git pull
+// doesn't detach the watcher. Only the reader's public files trigger updates.
+const clients = new Set();
+const version = { page: Date.now(), css: 0 };
+const revisions = () => JSON.stringify(version);
+let pending;
+const changed = new Set();
+function changedFile(name) {
+  if (!assets.has(name)) return;
+  changed.add(name);
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    if (changed.size === 1 && changed.has("style.css")) version.css++;
+    else version.page++;
+    changed.clear();
+    for (const client of clients) client.write(`data: ${revisions()}\n\n`);
+  }, 120);
+}
+
+function subscribe(res) {
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "X-Accel-Buffering": "no",
+  });
+  // Also send current versions on reconnect so no save or restart is missed.
+  res.write(`retry: 750\ndata: ${revisions()}\n\n`);
+  clients.add(res);
+  const ping = setInterval(() => res.write(": ping\n\n"), 15000);
+  res.on("close", () => {
+    clearInterval(ping);
+    clients.delete(res);
+  });
+}
+
+function readerPage(html) {
+  if (!preview) html = html.replace("<html ", '<html data-local="true" ');
+  const script = `<script src="live.js" data-version='${revisions()}'></script>`;
+  return html.replace("</body>", script + "</body>");
+}
 
 async function reports(path, prefix = "") {
   const files = [];
@@ -64,6 +107,7 @@ createServer(async (req, res) => {
   );
   const name = req.url.split("?")[0].slice(1) || "index.html";
   try {
+    if (name === "api/updates") return subscribe(res);
     if (!preview && name === "api/sessions") {
       if (
         req.headers["x-habla"] !== "reader" ||
@@ -82,17 +126,21 @@ createServer(async (req, res) => {
     if (!assets.has(name)) return send(404);
     res.setHeader("Content-Type", mime[extname(name)] || "text/plain");
     const content = await readFile(join(base, name));
-    send(
-      200,
-      !preview && name === "index.html"
-        ? content.toString().replace("<html ", '<html data-local="true" ')
-        : content,
-    );
+    send(200, name === "index.html" ? readerPage(content.toString()) : content);
   } catch (error) {
     console.error(error.message);
     send(500);
   }
-}).listen(port, preview ? "0.0.0.0" : "127.0.0.1", () => {
+}).listen(port, preview ? "0.0.0.0" : "127.0.0.1", function () {
+  port = this.address().port;
+  for (const prefix of ["", "assets/"]) {
+    const watcher = watch(join(base, prefix), (_, file) => {
+      if (file) changedFile(prefix + file);
+    });
+    watcher.on("error", (error) =>
+      console.warn("File watcher:", error.message),
+    );
+  }
   console.log("Habla · http://127.0.0.1:" + port);
   if (!preview) console.log("Carpeta de lectura:", vault);
 });
