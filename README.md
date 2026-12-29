@@ -1,0 +1,43 @@
+# Habla
+
+Read Spanish conversation reviews from Markdown files on your computer. Habla matches phrases to your tutor’s numbered corrections. It does not generate corrections, change the reports, or send their content to an external service.
+
+## Open your reports
+
+**Single file.** Open `dist/Habla.html` in a modern browser. Choose **Abrir carpeta** and select `Documents/personal_vault/languages/ai_speaking` or its parent `languages`. If there are Markdown files in an `ai_speaking` subfolder, the folder picker prioritizes those. You can also use **Sesiones → Abrir archivos** to select one or more reports. A browser may describe folder selection as an upload. The reader processes these files in your browser. You will need to select the folder again after reloading the standalone page.
+
+**Automatic local loading.** Install Node.js 18 or newer and put the project folder in `~/Desktop/Projects`. No packages need installing. Run
+
+```sh
+cd ~/Desktop/Projects/ai_speech_review
+npm start
+```
+
+Open <http://127.0.0.1:3000> in your browser. The local server listens only on the loopback interface and reads Markdown files from `~/Documents/personal_vault/languages/ai_speaking` and its subfolders. Give your terminal access to Documents if prompted by your operating system. Use Ctrl+C to stop the server. For a different reports directory or port, run, for example,
+
+```sh
+SPEECH_REPORTS_DIR="$HOME/Documents/Spanish reports" PORT=3100 npm start
+```
+
+**Sesiones** lets you search by topic, filename or date. Files are sorted by filename in descending order so ISO dates appear newest first. Use the circular arrow in **Sesiones** to rescan after adding reports. If your browser provides a one-time file selection instead of a directory handle, use **Abrir carpeta** again. Two fictional examples are included and marked **Ejemplo**.
+
+## Read and practice
+
+- Select a highlighted phrase for the original wording, alternative and explanation. Use the arrows to move through the current filter. Select a category again to clear the filter.
+- Use **Aa** to change text size or hide highlights. Use **Correcciones** for a full list and **Ver en la transcripción** to jump back.
+- The bookmark icon saves a reference by filename, date and correction number in this browser. **Guardados** shows saved items from currently loaded sessions. Browser storage must be enabled for these references and text size to persist.
+- Open **Valoración** for feedback or **Práctica** for grammar, vocabulary and speaking prompts. Practice checkboxes reset when you leave the tab.
+
+## Report format
+
+Use UTF-8 `.md` or `.markdown` files with one session per file. See `examples.js` for two complete examples. The reader accepts optional Markdown fences and continued sections in the same file.
+
+The report title is `# Sesión de español: 2026-12-28, Tema`. Use the headings `## Resumen`, `## Transcripción`, `## Correcciones`, `## Valoración general` and `## Para practicar`. Start each turn on a new line with `**Yo:**` or `**Tutor:**`. Mark phrases like `**hemos ido**[1]`. Use the five correction columns in order — number, original, type (❌, 🌎, 💬, ❓), alternative, explanation. Counts come from the table. An unmatched reference remains visible as text.
+
+The reader supports the report’s specific Markdown conventions, including bold, italic and lists. It does not execute HTML or render arbitrary Markdown extensions.
+
+## Development
+
+Run `npm test` for the parser tests and `npm run build` to regenerate the portable HTML from source. Start the local reader with `npm start`. For a static preview with the folder picker and no local report API, serve only the public assets or use `node server.mjs --preview` on an appropriate network. Preview mode listens on all interfaces on port 3000.
+
+DM Sans and Lora use the SIL Open Font License. Lucide icon licensing is included in `assets/`. The skyline, logo and avatars are local SVGs.

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habla · Sesiones de español</title>
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand"><img src="assets/logo.svg" alt="" />Habla</div>
+        <span class="separator"></span>
+        <button data-action="sessions" aria-haspopup="dialog">
+          <span data-i="library"></span>Sesiones<span
+            data-i="chevron-down"
+          ></span>
+        </button>
+        <button class="saved" data-action="saved" aria-label="Guardados">
+          <span data-i="bookmark"></span><span>Guardados</span>
+        </button>
+        <button class="primary" data-action="folder" aria-label="Abrir carpeta">
+          <span data-i="folder-open"></span><span>Abrir carpeta</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div id="summary"></div>
+        <img src="assets/madrid.svg" alt="" class="skyline" />
+      </div>
+      <div class="nav">
+        <nav aria-label="Informe"></nav>
+        <div id="tools"></div>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <div id="content"></div>
+    </main>
+    <dialog id="modal"></dialog>
+    <dialog id="sheet"></dialog>
+    <input type="file" id="directory" webkitdirectory multiple hidden />
+    <input type="file" id="files" multiple accept=".md,.markdown" hidden />
+    <script src="assets/icons.js"></script>
+    <script src="examples.js"></script>
+    <script src="parser.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

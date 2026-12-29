@@ -1,0 +1,158 @@
+// Keep user-supplied content as text. Formatting is applied only at render time.
+const Report = (() => {
+  const fold = (s) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  const plain = (s) => s.replace(/\*\*|__|`/g, "").trim();
+  const types = [
+    ["error", /❌|\berror\b/],
+    ["natural", /💬|natural/],
+    ["regional", /🌎|🌍|america|regional|espana/],
+    ["unclear", /❓|duda|transcrip|inciert|confus|unclear|poco claro/],
+  ];
+  function category(text) {
+    const symbolic = types.find(([, re]) =>
+      re.test(text.replace(/[\p{L} ]/gu, "")),
+    );
+    return (
+      (symbolic || types.find(([, re]) => re.test(fold(text))))?.[0] || "other"
+    );
+  }
+
+  function parse(raw, filename = "") {
+    const lines = raw
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n");
+    const sections = {
+      summary: [],
+      transcript: [],
+      corrections: [],
+      assessment: [],
+      practice: [],
+    };
+    let section,
+      title = "";
+    for (const line of lines) {
+      const s = line.trim();
+      if (/^(```|~~~|\(continúa\))/i.test(s)) continue;
+      const heading = plain(s).match(/^#\s+Sesión de español\s*:\s*(.*)/i);
+      if (heading) {
+        title ||= heading[1];
+        continue;
+      }
+      if (/^##\s/.test(s)) {
+        const key = fold(s);
+        if (key.includes("resumen")) section = "summary";
+        else if (key.includes("transcrip")) section = "transcript";
+        else if (key.includes("correccion")) section = "corrections";
+        else if (key.includes("valoracion")) section = "assessment";
+        else if (key.includes("para practicar")) section = "practice";
+        else section = null;
+      } else if (section) sections[section].push(line);
+    }
+    const summary = sections.summary.map(plain);
+    const field = (re) =>
+      summary
+        .find((s) => re.test(s))
+        ?.split(/:\s*/)
+        .slice(1)
+        .join(": ") || "";
+    const topic = field(/\bTema\s*:/i);
+    const level = field(/\bNivel[^:]*:/i);
+    const dateMatch = title.match(/^(.+?)(?:\s*,\s*|\s+[—–-]\s+)(.+)$/);
+    const date =
+      dateMatch?.[1] || title || filename.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
+    const name =
+      dateMatch?.[2] ||
+      topic ||
+      filename.split("/").pop().replace(/\.md$/i, "") ||
+      "Sesión de español";
+
+    const turns = [];
+    for (const line of sections.transcript) {
+      const found = line.match(
+        /^\s*(?:[-*>]\s+)?(?:\*\*|__)?(Yo|Tutor)\s*(?:(?:\*\*|__)\s*:|:(?:\*\*|__)?)[ \t]*(.*)$/i,
+      );
+      if (found) turns.push({ mine: fold(found[1]) === "yo", text: found[2] });
+      else if (turns.length) turns.at(-1).text += "\n" + line;
+    }
+    if (!turns.length) return null;
+    const items = [];
+    for (const line of sections.corrections) {
+      const cells = line
+        .trim()
+        .replace(/^\||\|$/g, "")
+        .split(/(?<!\\)\|/)
+        .map((s) => s.trim().replace(/\\\|/g, "|"));
+      if (cells.length < 5) continue;
+      const id = plain(cells[0]).replace(/^#|^\[|\]$/g, "");
+      if (!/^\d+$/.test(id) || items.some((item) => item.id === id)) continue;
+      const [, original, label, better, ...why] = cells;
+      items.push({
+        id,
+        original,
+        label,
+        type: category(label),
+        better,
+        why: why.join(" | "),
+      });
+    }
+    for (const turn of turns) {
+      turn.text = turn.text.trim();
+      turn.parts = [];
+      let start = 0;
+      const refs = /\*\*((?:(?!\*\*)[\s\S])+?)\*\*\s*\[(\d+)\]/g;
+      for (const match of turn.text.matchAll(refs)) {
+        const [, text, id] = match;
+        const item = items.find((i) => i.id === id);
+        if (!item) continue;
+        turn.parts.push(
+          { text: turn.text.slice(start, match.index) },
+          { text, id, type: item.type },
+        );
+        start = match.index + match[0].length;
+      }
+      turn.parts.push({ text: turn.text.slice(start) });
+    }
+    const practice = [];
+    for (const line of sections.practice) {
+      const header = line.match(/^###\s+(.*)/);
+      if (header) practice.push({ name: plain(header[1]), lines: [] });
+      else {
+        if (!practice.length && line.trim())
+          practice.push({ name: "Para practicar", lines: [] });
+        practice.at(-1)?.lines.push(line);
+      }
+    }
+    return {
+      name,
+      date,
+      level,
+      topic,
+      turns,
+      items,
+      assessment: sections.assessment,
+      practice,
+      filename,
+    };
+  }
+
+  function displayDate(date) {
+    const iso = date.match(/^(\d{4})-(\d\d?)-(\d\d?)$/);
+    const eu = date.match(/^(\d\d?)[/.\-](\d\d?)[/.\-](\d{4})$/);
+    if (!iso && !eu) return date;
+    const day = eu
+      ? new Date(+eu[3], +eu[2] - 1, +eu[1])
+      : new Date(+iso[1], +iso[2] - 1, +iso[3]);
+    return day.toLocaleDateString("es-ES", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  }
+  return { parse, displayDate, fold, plain };
+})();
+if (typeof module !== "undefined") module.exports = Report;
