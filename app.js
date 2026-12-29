@@ -81,6 +81,8 @@ function updateChrome() {
   const german = language === "de";
   document.documentElement.lang = german ? "en" : "es";
   document.documentElement.dataset.study = language;
+  $(".brand").lang = language;
+  $(".brand span").textContent = ui.brand;
   $(".languages").setAttribute("aria-label", ui.language);
   $$(".languages button").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.lang === language),
@@ -139,7 +141,7 @@ function notice(message) {
 }
 function render() {
   const { name, date, level, items } = report;
-  document.title = name + " · Habla";
+  document.title = name + " · " + ui.brand;
   $("#summary").innerHTML = `<h1>${esc(name)}</h1>
     <div class="meta">
       ${date ? `<span>${icon("calendar-days", 17)}${esc(Report.displayDate(date, language))}</span>` : ""}

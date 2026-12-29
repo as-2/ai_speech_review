@@ -1,6 +1,7 @@
 // German reports use English for instructions, explanations and section titles.
 const copy = {
   es: {
+    brand: "Habla",
     tabs: ["Transcripción", "Correcciones", "Valoración", "Práctica"],
     types: {
       error: "Error",
@@ -61,6 +62,7 @@ const copy = {
       "No se ha podido leer la carpeta local. Comprueba los permisos o usa Abrir carpeta.",
   },
   de: {
+    brand: "Sprich",
     tabs: ["Transcript", "Corrections", "Overall feedback", "Focus areas"],
     shortTabs: { 2: "Feedback", 3: "Focus" },
     types: {
