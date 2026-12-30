@@ -1,6 +1,12 @@
-# Habla
+# Habla / Spricht
 
+What it does:
 Read Spanish and German conversation reviews from Markdown files on your computer. Habla matches phrases to your tutor’s numbered corrections. It does not generate corrections, change the reports, or send their content to an external service.
+
+**Background/Usage:**
+I am currently at about a high B2 (sometimes dipping into low C1) in Spanish and around A1-A2 in German. For each language, I have a project in ChatGPT with a specific instructions set that tells it about my level and how to speak with me; most importantly, it explains how to output the conversation: as a markdown format with the transcript, corrections, and grammar/vocabulary suggestions to improve. 
+
+To use it, I have a conversation with ChatGPT in the respective project, depending on the language that I am seeking to practice, and then when I am done, there is a certain word I type into the thread to inform the LLM to produce a conversation report in the expected format. I save the markdown file in the expected location, and when I open this site, I am able to see the information formatted much more nicely. The files live as markdown files on my machine, and this site just reads from them. 
 
 ## Open your reports
 
